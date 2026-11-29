@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>CB1 NScale</title>
+<style>
+:root {
+  color-scheme: dark;
+  font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+  --background: #111416;
+  --sidebar: #161a1d;
+  --panel: #1d2124;
+  --control: #161a1d;
+  --selected: #2c3235;
+  --line: #363c40;
+  --text: #f1f4f6;
+  --muted: #a8b4bb;
+  --accent: #67e28e;
+  --accent-ink: #101814;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--background); color: var(--text); }
+::selection { background: var(--accent); color: var(--accent-ink) }
+button, select, input { font: inherit }
+button, select {
+  color: var(--text); background: var(--control);
+  border: 1px solid var(--line); border-radius: 5px; min-height: 37px;
+}
+button { padding: 5px 11px; cursor: pointer; }
+button:hover, select:hover { border-color: #69777e; background: #272d31 }
+button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 3px;
+}
+button[aria-pressed="true"] { background: var(--selected); border-color: #49545a; color: var(--accent); font-weight: 650 }
+input[type=range] { accent-color: var(--accent); cursor: pointer; }
+header {
+  min-height: 76px; border-bottom: 1px solid var(--line); padding: 0 clamp(18px, 2vw, 32px);
+  display: flex; align-items: center; gap: 18px; background: var(--sidebar);
+}
+.brand { color: var(--accent); }
+header h1 { display: inline-flex; align-items: baseline; gap: 8px; font-size: 26px; line-height: 1; font-weight: 750; letter-spacing: -.025em; white-space: nowrap; margin: 0; }
+.brand-model { color: var(--text); }
+.download-link { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 5px 12px; border: 1px solid #44755a; border-radius: 5px; color: var(--accent); text-decoration: none; font-size: 13px; font-weight: 650; white-space: nowrap; background: var(--control); }
+.download-link:hover, .download-link:focus-visible { background: var(--selected); border-color: var(--accent); }
+.workspace {
+  display: grid; grid-template-columns: 226px minmax(0, 1fr);
+  width: 100%; margin: 0; min-height: calc(100vh - 76px); align-items: stretch;
+}
+aside { min-width: 0; background: var(--sidebar); border-right: 1px solid var(--line); padding: 26px 14px 20px; }
+aside h2 { margin: 0 12px 12px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .025em; font-weight: 750 }
+.scenes { display: grid; gap: 5px }
+.scene {
+  position: relative; min-width: 0; width: 100%; padding: 7px 8px 7px 11px; display: grid;
+  grid-template-columns: 62px minmax(0, 1fr); gap: 9px; align-items: center;
+  text-align: left; background: transparent; border-color: transparent; border-radius: 5px;
+}
+.scene[aria-current="true"] { background: var(--selected); border-color: var(--selected); }
+.scene[aria-current="true"]::before { content: ""; position: absolute; inset: 7px auto 7px -1px; width: 4px; background: var(--accent); border-radius: 2px; }
+.scene[aria-current="true"] strong { color: var(--accent); }
+.scene img { object-fit: cover; width: 62px; height: 46px; border-radius: 3px; display: block; background: var(--panel) }
+.scene strong { display: block; font-weight: 630; line-height: 1.22 }
+.scene small { display: block; color: var(--muted); margin-top: 4px; font-size: 12px; line-height: 1.18; }
+.scene[aria-current="true"] small { color: var(--muted); }
+.viewer { min-width: 0; display: grid; gap: 17px; align-content: start; padding: 24px clamp(18px, 1.8vw, 32px) 24px; }
+.comparison-panel { min-width: 0; display: grid; gap: 12px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.scene-heading { display: grid; gap: 5px; }
+.scene-heading h2 { margin: 0; font-size: clamp(24px, 2.6vw, 34px); letter-spacing: -.025em; font-weight: 700; line-height: 1.11 }
+.scene-heading p { margin: 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.bar {
+  display: flex; flex-wrap: wrap; gap: 8px 11px; align-items: end; padding: 0;
+  background: transparent;
+}
+.method { min-width: 0; display: grid; gap: 3px; margin: 0; flex: 0 1 215px; }
+.method span { font-size: 12px; color: var(--muted); }
+.method select { min-width: 0; width: 100%; padding: 4px 9px; }
+#swap { white-space: nowrap; }
+.mode { margin-left: auto; display: flex; flex-wrap: wrap; gap: 3px; }
+.mode button { white-space: nowrap; font-size: 13px; }
+.stage {
+  position: relative; background: #08090a; overflow: hidden; user-select: none; touch-action: none;
+  width: 100%; aspect-ratio: 16 / 9; min-height: 215px; max-height: min(66vh, 810px);
+  border-radius: 5px; border: 1px solid var(--line);
+}
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab }
+.stage.panning canvas { cursor: grabbing }
+.stage.difference canvas { filter: brightness(12); }
+.labels { position: absolute; inset: 10px 10px auto; display: flex; justify-content: space-between; gap: 15px; pointer-events: none; }
+.labels span {
+  font-size: clamp(10px, 1.5vw, 13px); color: white; background: #15181be8; padding: 4px 8px;
+  border-radius: 4px; border: 1px solid var(--line); max-width: calc(50% - 8px);
+}
+.labels span:last-child { text-align: end; }
+.divider {
+  position: absolute; inset: 0 auto 0 50%; width: 28px; transform: translateX(-50%);
+  z-index: 2; cursor: ew-resize; display: grid; place-items: center; touch-action: none;
+}
+.divider::before { content: ""; position: absolute; inset: 0 auto 0 13px; width: 1px; background: #aebbc0; }
+.knob {
+  width: 32px; height: 37px; border-radius: 6px; border: 1px solid #69777e; background: var(--selected);
+  display: flex; align-items: center; justify-content: center; column-gap: 6px; z-index: 1;
+  box-shadow: 0 2px 8px #08090a8c;
+}
+/* The wide divider hit target stays invisible. Keyboard focus follows its handle. */
+.divider:focus-visible { outline: none; }
+.divider:focus-visible .knob { outline: 2px solid var(--accent); outline-offset: 3px; }
+.knob::before, .knob::after { content: ""; width: 5px; height: 5px; border: solid var(--text); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.knob::before { transform: rotate(225deg) }
+.stage-message {
+  position: absolute; z-index: 3; inset: 0; place-content: center; padding: 14px;
+  text-align: center; background: #08090ad9; color: var(--text); display: grid;
+}
+[hidden] { display: none !important; }
+.toolsrow { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.toolsrow button { font-size: 13px; white-space: nowrap; }
+.zoom-bar {
+  display: flex; align-items: center; gap: 5px; padding: 3px 6px 3px 3px; border: 1px solid var(--line);
+  border-radius: 5px; background: var(--control); min-height: 37px;
+}
+.zoom-bar button { min-height: 29px; border-color: transparent; padding: 3px 8px; font-weight: 700; border-radius: 6px; }
+.zoom-bar input { width: clamp(72px, 7.7vw, 130px); }
+output { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 51px; text-align: center; font-size: 13px; font-weight: 680 }
+#fullscreen { margin-left: auto }
+.hints {
+  border-top: 1px solid var(--line); display: flex; gap: 14px; justify-content: space-between; align-items: start; padding-top: 8px;
+  font-size: 12px; color: var(--muted);
+}
+.hints p { margin: 0; }
+#location { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.minimap { width: 100%; text-align: left; padding: 5px; background: var(--panel); display: block; margin: 0; }
+.navigator { padding-top: 14px; margin-top: 13px; border-top: 1px solid var(--line); }
+.navigator h2 { font-size: 12px; color: var(--muted); }
+.overview-frame { display: block; position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: #08090a; }
+.minimap img { display: block; height: 100%; width: 100%; }
+.reticle { position: absolute; border: 1px solid var(--accent); box-shadow: 0 0 0 999px #08090a90; pointer-events: none }
+.viewer:fullscreen { background: var(--background); padding: 13px 16px; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+.viewer:fullscreen .comparison-panel { min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.viewer:fullscreen .stage { width: 100%; height: 100%; min-height: 0; max-height: none; aspect-ratio: auto; }
+@media (max-width: 940px) {
+  .workspace { grid-template-columns: minmax(174px, 195px) minmax(0, 1fr); }
+  header { gap: 12px; }
+  .mode { margin-left: 0; }
+  .method { flex: 1 1 150px; }
+  .bar { align-items: end; }
+}
+@media (max-width: 670px) {
+  .workspace { display: flex; flex-direction: column; gap: 0; min-height: 0; }
+  aside, .viewer { width: 100%; }
+  aside { border-right: 0; border-top: 1px solid var(--line); padding: 16px 12px; }
+  .viewer { order: -1; padding: 16px 12px; gap: 12px; }
+  .comparison-panel { padding: 10px; gap: 10px; }
+  aside .scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .scene-heading h2 { font-size: 24px }
+  .navigator { display: none }
+  .hints { flex-wrap: wrap; gap: 5px }
+  .stage { min-height: 202px }
+  .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
+  .method { flex-basis: auto; }
+  .method select { font-size: 13px; }
+  #swap { font-size: 13px; padding-inline: 8px; }
+  .mode { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; gap: 5px; }
+  .mode button { min-width: 0; width: 100%; padding-inline: 6px; }
+  .zoom-bar input { width: 74px }
+  .toolsrow { gap: 5px }
+  #fullscreen { margin-left: 0 }
+}
+
+.resolution-picker { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; margin-left: 8px; }
+.resolution-picker select {
+  min-height: 39px;
+  padding: 4px 11px;
+  font-size: 15px;
+  font-weight: 750;
+}
+.resolution-picker option { font-weight: 700; }
+.page-tabs { display: flex; align-self: stretch; align-items: stretch; gap: 10px; margin-left: auto; }
+.page-tabs button { min-height: 42px; background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; white-space: nowrap; font-weight: 600; color: var(--muted); font-size: 14px; padding: 0 13px; }
+.page-tabs button:hover { background: var(--panel); color: var(--text); }
+.page-tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); background: transparent; font-weight: 700; }
+.cost-panel {
+  --budget-fast: var(--accent);
+  --budget-film: #c2cbd0;
+  width: min(1328px, 100%);
+  margin: 0 auto;
+  padding: 28px clamp(14px, 3.5vw, 48px) 30px;
+}
+.cost-heading { margin-bottom: 24px; }
+.cost-heading h2 { font-size: clamp(23px, 2.5vw, 32px); line-height: 1.2; letter-spacing: -.025em; margin: 0 0 6px; }
+.cost-heading p, .cost-notes { color: var(--muted); }
+.cost-heading p { margin: 0; font-size: 14px; }
+.cost-selectors { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px; }
+.cost-selectors .method { min-width: 0; }
+.cost-selectors select { width: 100%; padding: 4px 9px; }
+.cost-chart { width: 100%; table-layout: fixed; border-spacing: 0; font-variant-numeric: tabular-nums; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.cost-names { width: 21%; }
+.cost-numbers { width: 11%; }
+.cost-chart th, .cost-chart td { padding: 0 12px; }
+.cost-chart th { text-align: left; overflow-wrap: anywhere; }
+.cost-chart thead th { height: 48px; color: var(--muted); font-weight: 500; }
+.cost-chart thead th small { display: block; }
+.cost-chart th.cost-value, .cost-chart td.cost-value { text-align: right; }
+.cost-chart tbody tr { height: 54px; }
+.cost-chart tbody th, .cost-chart tbody td { border-bottom: 1px solid var(--line); }
+.cost-chart tbody th { font-weight: 550; }
+.cost-chart .cost-cpu { color: var(--muted); }
+.cost-chart .cost-gpu { font-size: 1.1em; font-weight: 700; }
+.cost-nscale { background: var(--selected); }
+.cost-nscale th, .cost-nscale .cost-gpu { color: var(--accent); }
+.cost-chart .cost-plot { position: relative; padding: 0; }
+.cost-tick, .cost-guide, .cost-budget-label, .cost-tick-label { position: absolute; left: var(--at); }
+.cost-tick, .cost-guide { inset-block: 0; width: 1px; }
+.cost-tick { background: var(--line); }
+.cost-guide { background: var(--budget-color); z-index: 1; }
+.cost-fast { --budget-color: var(--budget-fast); }
+.cost-film { --budget-color: var(--budget-film); }
+.cost-budget-label, .cost-tick-label { transform: translateX(-50%); white-space: nowrap; text-align: center; }
+.cost-budget-label { top: 0; color: var(--budget-color); font-size: 12px; line-height: 1.3; }
+.cost-budget-label span { display: block; }
+.cost-chart thead .cost-guide { top: 34px; }
+.cost-bar {
+  position: absolute; inset: 50% auto auto 0; transform: translateY(-50%); height: 14px; border-radius: 4px;
+  background: #87939a;
+}
+.cost-bar-clipped::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 9px; background: repeating-linear-gradient(135deg, transparent 0 3px, #f1f4f6aa 3px 5px); }
+  .cost-bar-unavailable {
+    background: repeating-linear-gradient(135deg, #899398 0 3px, #41494d 3px 6px);
+  }
+  .cost-not-playable .cost-status { color: var(--muted); font-size: .86em; font-weight: 600; }
+
+.cost-chart tfoot td { height: 40px; }
+.cost-chart tfoot .cost-guide, .cost-chart tfoot .cost-tick { bottom: 16px; }
+.cost-tick-label { bottom: 0; color: var(--muted); font-size: 12px; }
+.cost-budget-legend { display: none; }
+.cost-notes { margin-top: 18px; font-size: 12px; max-width: 92ch; }
+.cost-notes p { margin: 0 0 4px; }
+.cost-direction { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+#cost-headless-note { margin-top: 12px; }
+@media (max-width: 800px) {
+  .cost-budget-label, .cost-chart thead .cost-guide { display: none; }
+  .cost-budget-legend:not([hidden]) { display: flex; flex-wrap: wrap; gap: 5px 17px; font-size: 12px; }
+  .cost-budget-legend span { color: var(--budget-color); }
+  .cost-budget-legend span::before {
+    content: ""; display: inline-block; width: 1px; height: .85em;
+    background: var(--budget-color); margin-right: 6px; vertical-align: -.04em;
+  }
+  .cost-chart thead th { height: 38px; }
+}
+@media (max-width: 610px) {
+  header { min-height: 0; flex-wrap: wrap; padding: 12px 14px 0; gap: 8px 11px; }
+  header h1 { font-size: 23px; gap: 7px; }
+  .download-link { font-size: 12px; min-height: 35px; padding: 5px 9px; }
+  .resolution-picker { flex: 1 1 125px; justify-content: flex-end; margin-left: auto; font-size: 12px; }
+  .page-tabs { width: 100%; margin-left: 0; gap: 8px; }
+  .page-tabs button { min-height: 40px; flex: 1; padding: 0 6px; font-size: 13px; }
+  .cost-panel { padding-block: 20px; }
+  .cost-heading { margin-bottom: 16px; }
+  .cost-selectors { gap: 8px; }
+  .cost-selectors .method { flex: 0 1 auto; }
+  .cost-chart { font-size: 12px; }
+  .cost-names { width: 28%; }
+  .cost-numbers { width: 15%; }
+  .cost-chart th, .cost-chart td { padding-inline: 5px; }
+  .cost-chart tbody tr { height: 45px; }
+  .cost-bar { height: 10px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 aria-label="CB1 NScale"><span class="brand">CB1</span><span class="brand-model">NScale</span></h1>
+  <a class="download-link" href="https://github.com/CroqueMr/CB1-NScale/releases" target="_blank" rel="noopener noreferrer" title="GitHub releases — invited users only">Download NScale</a>
+  <label class="resolution-picker">
+    <span>Input resolution</span>
+    <select id="input-resolution">
+      <option value="1080p">1080p</option>
+      <option value="720p">720p</option>
+      <option value="480p">480p</option>
+    </select>
+  </label>
+  <div class="page-tabs" role="tablist" aria-label="Comparison sections">
+    <button type="button" role="tab" id="tab-comparison" aria-controls="comparison" aria-selected="true">Image comparison</button>
+    <button type="button" role="tab" id="tab-cost" aria-controls="performance" aria-selected="false" tabindex="-1">GPU &amp; CPU cost</button>
+  </div>
+</header>
+<main>
+<div class="workspace" id="comparison" role="tabpanel" aria-labelledby="tab-comparison">
+  <aside aria-label="Scene selection">
+    <h2>Scenes</h2>
+    <div class="scenes" id="scenes"></div>
+    <div class="navigator">
+      <h2>Overview</h2>
+      <button class="minimap" id="minimap" title="Click to recenter the zoom" aria-label="Recenter the zoom from the overview">
+        <span class="overview-frame" id="overview">
+          <img id="overview-image" src="images/1917-h1-screen-1-clean/scene.webp" alt=""><span class="reticle" id="reticle"></span>
+        </span>
+      </button>
+    </div>
+  </aside>
+
+  <section class="viewer" id="viewer" aria-label="Upscaling comparison">
+    <div class="scene-heading">
+      <h2 id="title">Comparison</h2>
+      <p id="meta"></p>
+    </div>
+    <div class="comparison-panel">
+    <div class="bar">
+      <label class="method"><span>Before</span><select id="before"></select></label>
+      <button id="swap" type="button" title="Swap the before and after renders">Swap</button>
+      <label class="method"><span>After</span><select id="after"></select></label>
+      <div class="mode" role="group" aria-label="Comparison mode">
+        <button type="button" data-view="split" aria-pressed="true">Split view</button>
+        <button type="button" data-view="side" aria-pressed="false">Side by side</button>
+        <button type="button" data-view="toggle" aria-pressed="false" title="Click again or press Space to switch">A/B toggle</button>
+        <button type="button" data-view="difference" aria-pressed="false">Difference ×12</button>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="canvas" tabindex="0" aria-label="Comparison image. Use plus and minus to zoom and the arrow keys to pan."></canvas>
+      <div class="labels" aria-hidden="true"><span id="left-label"></span><span id="right-label"></span></div>
+      <div class="divider" id="divider" role="slider" tabindex="0" aria-label="Split position"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="knob" aria-hidden="true"></span></div>
+      <div class="stage-message" id="stage-message" role="status">Loading renders…</div>
+    </div>
+    <div class="toolsrow">
+      <div class="zoom-bar">
+        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <input type="range" id="zoom" min="0" max="1000" value="0" aria-label="Synchronized zoom">
+        <output id="zoom-value" for="zoom">100 %</output>
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+      </div>
+      <button type="button" id="fit">Fit</button>
+      <button type="button" id="full-pixel">100 %</button>
+      <button type="button" id="detail">Detail area</button>
+      <button type="button" id="fullscreen">Full screen</button>
+    </div>
+</div>
+  </section>
+</div>
+<section class="cost-panel" id="performance" role="tabpanel" aria-labelledby="tab-cost" hidden>
+  <div class="cost-heading">
+    <h2 id="cost-hardware">Render cost</h2>
+    <p><span id="cost-route">1080p → 4K UHD</span> · LibreELEC x CB1 R1.2.0 (GLES test runtime)</p>
+    <div class="cost-selectors">
+      <label class="method"><span>Machine</span>
+        <select id="cost-machine"><option value="7430u" selected>AMD Ryzen 5 7430U</option><option value="n100">Intel N100</option></select>
+      </label>
+      <label class="method"><span>Input signal</span>
+        <select id="cost-signal"><option value="hdr10">HDR</option><option value="sdr" selected>SDR</option></select>
+      </label>
+    </div>
+  </div>
+  <p id="cost-unavailable" hidden>Performance measurements could not be loaded.</p>
+  <p class="cost-direction">Lower is better</p>
+  <div class="cost-budget-legend" id="cost-budget-legend" aria-hidden="true"></div>
+  <table class="cost-chart" id="cost-chart" aria-label="Render cost by upscaler" >
+    <colgroup><col class="cost-names"><col><col class="cost-numbers"><col class="cost-numbers"></colgroup>
+    <thead><tr>
+      <th scope="col">Upscaler</th><td class="cost-plot" id="cost-plot-header" aria-hidden="true"></td>
+      <th scope="col" class="cost-value" title="Graphics-engine time per rendered frame">GPU mean <small>ms</small></th>
+      <th scope="col" class="cost-value" title="Kodi CPU time per rendered frame">CPU mean <small>ms</small></th>
+    </tr></thead>
+    <tbody id="cost-rows"></tbody>
+    <tfoot aria-hidden="true"><tr><td></td><td class="cost-plot" id="cost-plot-axis"></td><td></td><td></td></tr></tfoot>
+  </table>
+</section>
+</main>
+<script src="scenes.js"></script>
+<script src="costs.js"></script>
+<script src="cost-view.js"></script>
+<script>
+(() => {
+  const find = id => document.getElementById(id);
+  const canvas = find('canvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const stage = find('stage');
+  const resolution = find('input-resolution');
+  const message = find('stage-message');
+  const before = find('before');
+  const after = find('after');
+  const divider = find('divider');
+  const zoomInput = find('zoom');
+  const leftLabel = find('left-label');
+  const rightLabel = find('right-label');
+  const data = window.comparisonData;
+  if (!data || !data.scenes.length) {
+    message.textContent = 'Scene data is missing. Keep scenes.js and the images folder alongside this page.';
+    return;
+  }
+  const [imageWidth, imageHeight] = data.frameSize;
+  const maxZoom = 16;
+  const state = {
+    scene: data.scenes[0], mode: 'split', split: .5, zoom: 0,
+    x: .5, y: .5, width: 0, height: 0, pixels: 1,
+    images: null, difference: null, showAfter: false, cache: new Map(), ticket: 0, drag: null,
+  };
+  const clamp = (number, low, high) => Math.max(low, Math.min(high, number));
+  const panelWidth = () => state.mode === 'side' ? state.width / 2 : state.width;
+  const fitZoom = () => Math.min(panelWidth() / imageWidth, state.height / imageHeight) || .25;
+
+  const madvr = new Set(data.madvr);
+  function activeAssets() {
+    return resolution.value === '1080p' ? state.scene.assets : state.scene.routes[resolution.value];
+  }
+
+  function updateOptions() {
+    const assets = activeAssets();
+    for (const [select, fallback] of [[before, 'source'], [after, 'cb1-nscale-igpu']]) {
+      const previous = select.value;
+      select.replaceChildren();
+      const presets = document.createElement('optgroup');
+      presets.label = 'madVR';
+      for (const [id, title] of Object.entries(data.methods)) {
+        if (!assets[id]) continue;
+        (madvr.has(id) ? presets : select).append(new Option(id === 'source' ? `${resolution.value} Input File` : title, id));
+      }
+      if (presets.childElementCount) select.append(presets);
+      select.value = assets[previous] ? previous : fallback;
+    }
+  }
+
+  function updateMeta() {
+    const scene = state.scene;
+    find('meta').textContent = [scene.signal === 'HDR10' ? 'HDR' : scene.signal, scene.encoding, stamp(scene.timestamp),
+      `${resolution.value} → 4K UHD`].join('  ·  ');
+  }
+
+  resolution.addEventListener('change', () => {
+    state.cache.clear();
+    updateOptions();
+    updateMeta();
+    selectImages();
+  });
+
+  function stamp(seconds) {
+    const whole = Math.floor(seconds);
+    const parts = [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60];
+    return parts.map(part => String(part).padStart(2, '0')).join(':');
+  }
+
+  function load(path) {
+    if (!state.cache.has(path)) {
+      const pic = new Image();
+      pic.src = path;
+      state.cache.set(path, pic.decode().then(() => pic));
+    }
+    return state.cache.get(path);
+  }
+
+  function frameCanvas() {
+    const frame = document.createElement('canvas');
+    frame.width = imageWidth;
+    frame.height = imageHeight;
+    return frame;
+  }
+
+  function paintFrame(context, { image, offset: [dx, dy] }, x, y, w, h, left, top, width, height) {
+    const pixelX = (image.naturalWidth || image.width) / imageWidth;
+    const pixelY = (image.naturalHeight || image.height) / imageHeight;
+    context.drawImage(image, (x - dx) * pixelX, (y - dy) * pixelY, w * pixelX, h * pixelY,
+                      left, top, width, height);
+  }
+
+  function differenceImage(a, b) {
+    if (!state.difference) {
+      const frame = frameCanvas();
+      const context = frame.getContext('2d', { alpha: false });
+      // Compare only the shared area on the output pixel grid.
+      const x = Math.ceil(Math.max(0, a.offset[0], b.offset[0]));
+      const y = Math.ceil(Math.max(0, a.offset[1], b.offset[1]));
+      const w = imageWidth + Math.floor(Math.min(0, a.offset[0], b.offset[0])) - x;
+      const h = imageHeight + Math.floor(Math.min(0, a.offset[1], b.offset[1])) - y;
+      context.imageSmoothingEnabled = a.offset.some(Boolean);
+      paintFrame(context, a, x, y, w, h, x, y, w, h);
+      context.globalCompositeOperation = 'difference';
+      context.imageSmoothingEnabled = b.offset.some(Boolean);
+      paintFrame(context, b, x, y, w, h, x, y, w, h);
+      state.difference = { image: frame, offset: [0, 0] };
+    }
+    return state.difference;
+  }
+
+  async function selectImages() {
+    const ticket = ++state.ticket;
+    message.textContent = 'Loading renders…';
+    message.hidden = false;
+    stage.setAttribute('aria-busy', 'true');
+    try {
+      const assets = activeAssets();
+      const frames = await Promise.all([before.value, after.value].map(async method => ({
+        image: await load(assets[method]),
+        offset: data.routeFrameOffsets?.[resolution.value]?.[method] ?? data.frameOffsets?.[method] ?? [0, 0],
+      })));
+      if (ticket !== state.ticket) return;
+      state.images = frames;
+      state.difference = null;
+      message.hidden = true;
+      draw();
+    } catch {
+      if (ticket !== state.ticket) return;
+      state.images = null;
+      message.textContent = 'A render could not be loaded. Keep the images folder alongside this page.';
+      draw();
+    } finally {
+      if (ticket === state.ticket) stage.setAttribute('aria-busy', 'false');
+    }
+  }
+
+  function choose(scene) {
+    state.scene = scene;
+    state.images = null;
+    state.difference = null;
+    state.showAfter = false;
+    state.cache.clear();
+    find('title').textContent = scene.title;
+    updateMeta();
+    updateOptions();
+    find('overview-image').src = scene.thumbnail;
+    for (const button of find('scenes').children) {
+      button.setAttribute('aria-current', button.dataset.scene === scene.id ? 'true' : 'false');
+    }
+    reset();
+    selectImages();
+  }
+
+  for (const scene of data.scenes) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'scene';
+    button.dataset.scene = scene.id;
+    const img = new Image();
+    img.src = scene.thumbnail;
+    img.alt = '';
+    const text = document.createElement('span');
+    const title = document.createElement('strong');
+    title.textContent = scene.title;
+    const info = document.createElement('small');
+    info.textContent = scene.category;
+    text.append(title, info);
+    button.append(img, text);
+    button.addEventListener('click', () => choose(scene));
+    find('scenes').append(button);
+  }
+
+  function visible(width) {
+    const scale = state.zoom || fitZoom();
+    return {
+      x: state.x * imageWidth - width / (2 * scale),
+      y: state.y * imageHeight - state.height / (2 * scale),
+      width: width / scale,
+      height: state.height / scale,
+      scale,
+    };
+  }
+
+  function drawImage(frame, left, width, from, to) {
+    if (from >= to) return;
+    const area = visible(width);
+    const x = Math.max(0, area.x);
+    const y = Math.max(0, area.y);
+    const w = Math.min(imageWidth, area.x + area.width) - x;
+    const h = Math.min(imageHeight, area.y + area.height) - y;
+    if (w <= 0 || h <= 0) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(from, 0, to - from, state.height);
+    ctx.clip();
+    const { image } = frame;
+    const fullResolution = (image.naturalWidth || image.width) === imageWidth &&
+                           (image.naturalHeight || image.height) === imageHeight;
+    ctx.imageSmoothingEnabled = fullResolution && area.scale * state.pixels < 1;
+    paintFrame(ctx, frame, x, y, w, h,
+               left + (x - area.x) * area.scale, (y - area.y) * area.scale,
+               w * area.scale, h * area.scale);
+    ctx.restore();
+  }
+
+  function constrain() {
+    const vx = panelWidth() / (2 * state.zoom * imageWidth);
+    const vy = state.height / (2 * state.zoom * imageHeight);
+    state.x = vx >= .5 ? .5 : clamp(state.x, vx, 1 - vx);
+    state.y = vy >= .5 ? .5 : clamp(state.y, vy, 1 - vy);
+  }
+
+  function draw() {
+    if (!state.width || !state.height) return;
+    ctx.setTransform(state.pixels, 0, 0, state.pixels, 0, 0);
+    ctx.fillStyle = '#080b09';
+    ctx.fillRect(0, 0, state.width, state.height);
+    const width = panelWidth();
+    if (state.images) {
+      const [a, b] = state.images;
+      if (state.mode === 'split') {
+        drawImage(a, 0, state.width, 0, state.width * state.split);
+        drawImage(b, 0, state.width, state.width * state.split, state.width);
+      } else if (state.mode === 'side') {
+        drawImage(a, 0, width, 0, width);
+        drawImage(b, width, width, width, state.width);
+        ctx.fillStyle = '#d8efd6';
+        ctx.fillRect(width, 0, 1, state.height);
+      } else if (state.mode === 'toggle') {
+        drawImage(state.showAfter ? b : a, 0, width, 0, width);
+      } else {
+        drawImage(differenceImage(a, b), 0, width, 0, width);
+      }
+    }
+    const toggling = state.mode === 'toggle';
+    const difference = state.mode === 'difference';
+    const nameA = before.selectedOptions[0].textContent;
+    const nameB = after.selectedOptions[0].textContent;
+    const labelA = toggling ? (state.showAfter ? 'After · ' + nameB : 'Before · ' + nameA) : nameA;
+    if (leftLabel.textContent !== labelA) leftLabel.textContent = labelA;
+    if (rightLabel.textContent !== nameB) rightLabel.textContent = nameB;
+    rightLabel.hidden = toggling;
+    stage.classList.toggle('difference', difference);
+    divider.hidden = state.mode !== 'split';
+    divider.style.left = state.split * 100 + '%';
+    divider.setAttribute('aria-valuenow', Math.round(state.split * 100));
+    find('zoom-value').value = Math.round(state.zoom * 100) + ' %';
+    zoomInput.value = String(Math.round(1000 * Math.log(state.zoom / fitZoom()) / Math.log(maxZoom / fitZoom())));
+    zoomInput.setAttribute('aria-valuetext', Math.round(state.zoom * 100) + ' percent');
+    const r = visible(width);
+    const rx = clamp(r.x / imageWidth, 0, 1);
+    const ry = clamp(r.y / imageHeight, 0, 1);
+    const rw = clamp((r.x + r.width) / imageWidth, 0, 1) - rx;
+    const rh = clamp((r.y + r.height) / imageHeight, 0, 1) - ry;
+    Object.assign(find('reticle').style, { left: rx*100+'%', top: ry*100+'%', width: rw*100+'%', height: rh*100+'%' });
+  }
+
+  function reset() {
+    state.zoom = fitZoom();
+    state.x = state.y = .5;
+    draw();
+  }
+
+  function zoomAt(value, point) {
+    const next = clamp(value, fitZoom(), maxZoom);
+    if (point && state.zoom > 0) {
+      const w = panelWidth();
+      const dx = point.x - (state.mode === 'side' && point.x >= w ? 1.5 * w : w / 2);
+      const dy = point.y - state.height / 2;
+      state.x += dx * (1 / state.zoom - 1 / next) / imageWidth;
+      state.y += dy * (1 / state.zoom - 1 / next) / imageHeight;
+    }
+    state.zoom = next;
+    constrain();
+    draw();
+  }
+
+  const resize = () => {
+    const wasFitted = !state.zoom || Math.abs(state.zoom - fitZoom()) < .0001;
+    const { width, height } = canvas.getBoundingClientRect();
+    const pixels = window.devicePixelRatio || 1;
+    if (!width || !height) return;
+    Object.assign(state, { width, height, pixels });
+    canvas.width = Math.round(width * pixels);
+    canvas.height = Math.round(height * pixels);
+    state.zoom = wasFitted ? fitZoom() : Math.max(fitZoom(), state.zoom);
+    constrain();
+    draw();
+  };
+  new ResizeObserver(resize).observe(stage);
+
+  function point(event, el = canvas) {
+    const bounds = el.getBoundingClientRect();
+    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+  }
+
+  canvas.addEventListener('wheel', event => {
+    event.preventDefault();
+    const delta = clamp(event.deltaY, -140, 140);
+    zoomAt(state.zoom * Math.exp(-delta * .0042), point(event));
+  }, { passive: false });
+
+  function setSplit(fraction) {
+    state.split = clamp(fraction, .01, .99);
+    draw();
+  }
+  divider.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    divider.setPointerCapture(event.pointerId);
+    setSplit(point(event).x / state.width);
+  });
+  divider.addEventListener('pointermove', event => {
+    if (divider.hasPointerCapture(event.pointerId)) setSplit(point(event).x / state.width);
+  });
+  divider.addEventListener('keydown', event => {
+    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === 'Home' || event.key === 'End') setSplit(event.key === 'Home' ? .01 : .99);
+    else setSplit(state.split + (event.key === 'ArrowRight' ? .02 : -.02));
+  });
+
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    state.drag = point(event);
+    canvas.setPointerCapture(event.pointerId);
+    stage.classList.add('panning');
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!state.drag || !canvas.hasPointerCapture(event.pointerId)) return;
+    const p = point(event);
+    state.x -= (p.x - state.drag.x) / (state.zoom * imageWidth);
+    state.y -= (p.y - state.drag.y) / (state.zoom * imageHeight);
+    state.drag = p;
+    constrain();
+    draw();
+  });
+  canvas.addEventListener('lostpointercapture', () => {
+    state.drag = null;
+    stage.classList.remove('panning');
+  });
+
+  function focusDetail() {
+    [state.x, state.y] = state.scene.focus;
+    zoomAt(2.5);
+  }
+
+  canvas.addEventListener('keydown', event => {
+    if (event.key === '+' || event.key === '=') zoomAt(state.zoom * 1.25);
+    else if (event.key === '-') zoomAt(state.zoom / 1.25);
+    else if (event.key === '0') reset();
+    else if (event.key.toLowerCase() === 'd') focusDetail();
+    else if (event.key === ' ' && state.mode === 'toggle') {
+      state.showAfter = !state.showAfter;
+      draw();
+    } else if (event.key.startsWith('Arrow')) {
+      const x = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      const y = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+      state.x += x * 32 / (imageWidth * state.zoom);
+      state.y += y * 32 / (imageHeight * state.zoom);
+      constrain();
+      draw();
+    } else return;
+    event.preventDefault();
+  });
+
+  before.addEventListener('change', selectImages);
+  after.addEventListener('change', selectImages);
+  find('swap').addEventListener('click', () => {
+    [before.value, after.value] = [after.value, before.value];
+    selectImages();
+  });
+  for (const button of document.querySelectorAll('[data-view]')) {
+    button.addEventListener('click', () => {
+      const nextMode = button.dataset.view;
+      if (nextMode === 'toggle' && state.mode === 'toggle') {
+        state.showAfter = !state.showAfter;
+        draw();
+        return;
+      }
+      const wasFitted = Math.abs(state.zoom - fitZoom()) < .0001;
+      state.mode = nextMode;
+      state.showAfter = false;
+      for (const mode of document.querySelectorAll('[data-view]')) {
+        mode.setAttribute('aria-pressed', String(mode.dataset.view === state.mode));
+      }
+      if (wasFitted) reset();
+      else {
+        constrain();
+        draw();
+      }
+    });
+  }
+
+  find('zoom-out').addEventListener('click', () => zoomAt(state.zoom / 1.25));
+  find('zoom-in').addEventListener('click', () => zoomAt(state.zoom * 1.25));
+  find('fit').addEventListener('click', reset);
+  find('full-pixel').addEventListener('click', () => zoomAt(1));
+  find('detail').addEventListener('click', focusDetail);
+  zoomInput.addEventListener('input', () => {
+    const base = fitZoom();
+    zoomAt(base * Math.pow(maxZoom / base, Number(zoomInput.value) / 1000));
+  });
+  find('minimap').addEventListener('click', event => {
+    const rect = find('overview').getBoundingClientRect();
+    const p = point(event, find('overview'));
+    state.x = event.detail ? clamp(p.x / rect.width, 0, 1) : state.scene.focus[0];
+    state.y = event.detail ? clamp(p.y / rect.height, 0, 1) : state.scene.focus[1];
+    zoomAt(Math.max(state.zoom, 1));
+  });
+  const fullscreen = find('fullscreen');
+  fullscreen.hidden = !document.fullscreenEnabled;
+  fullscreen.addEventListener('click', () => {
+    const request = document.fullscreenElement ? document.exitFullscreen() : find('viewer').requestFullscreen();
+    request.catch(() => { fullscreen.textContent = 'Full screen unavailable'; });
+  });
+  document.addEventListener('fullscreenchange', () => {
+    fullscreen.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+  });
+  updateOptions();
+  resize();
+  choose(state.scene);
+})();
+</script>
+</body>
+</html>
+
