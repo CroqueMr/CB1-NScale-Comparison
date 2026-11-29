@@ -319,9 +319,9 @@ output { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 51
     </div>
     <div class="comparison-panel">
     <div class="bar">
-      <label class="method"><span>Before</span><select id="before"></select></label>
-      <button id="swap" type="button" title="Swap the before and after renders">Swap</button>
-      <label class="method"><span>After</span><select id="after"></select></label>
+      <label class="method"><span>Method A</span><select id="before"></select></label>
+      <button id="swap" type="button" title="Swap the two methods">Swap</button>
+      <label class="method"><span>Method B</span><select id="after"></select></label>
       <div class="mode" role="group" aria-label="Comparison mode">
         <button type="button" data-view="split" aria-pressed="true">Split view</button>
         <button type="button" data-view="side" aria-pressed="false">Side by side</button>
@@ -622,7 +622,7 @@ output { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 51
     const difference = state.mode === 'difference';
     const nameA = before.selectedOptions[0].textContent;
     const nameB = after.selectedOptions[0].textContent;
-    const labelA = toggling ? (state.showAfter ? 'After · ' + nameB : 'Before · ' + nameA) : nameA;
+    const labelA = toggling ? (state.showAfter ? 'B · ' + nameB : 'A · ' + nameA) : nameA;
     if (leftLabel.textContent !== labelA) leftLabel.textContent = labelA;
     if (rightLabel.textContent !== nameB) rightLabel.textContent = nameB;
     rightLabel.hidden = toggling;
