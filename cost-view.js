@@ -101,6 +101,8 @@
     const visible = Math.min(value, end);
     const bar = element('span', value > end ? 'cost-bar cost-bar-clipped' : 'cost-bar');
     bar.style.width = percent(visible);
+    bar.style.setProperty('--fast-end', `${100 * Math.min(fast / visible, 1)}%`);
+    bar.style.setProperty('--film-end', `${100 * Math.min(film / visible, 1)}%`);
     cell.append(bar);
   }
 

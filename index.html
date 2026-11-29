@@ -44,6 +44,9 @@ header h1 { display: inline-flex; align-items: baseline; gap: 8px; font-size: 26
 .brand-model { color: var(--text); }
 .download-link { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 5px 12px; border: 1px solid #44755a; border-radius: 5px; color: var(--accent); text-decoration: none; font-size: 13px; font-weight: 650; white-space: nowrap; background: var(--control); }
 .download-link:hover, .download-link:focus-visible { background: var(--selected); border-color: var(--accent); }
+.header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.download-link.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.download-link.primary:hover, .download-link.primary:focus-visible { background: #82eaa1; }
 .workspace {
   display: grid; grid-template-columns: 226px minmax(0, 1fr);
   width: 100%; margin: 0; min-height: calc(100vh - 76px); align-items: stretch;
@@ -179,8 +182,8 @@ output { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 51
 .page-tabs button:hover { background: var(--panel); color: var(--text); }
 .page-tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); background: transparent; font-weight: 700; }
 .cost-panel {
-  --budget-fast: var(--accent);
-  --budget-film: #c2cbd0;
+  --budget-fast: #f0bc68;
+  --budget-film: #fa9387;
   width: min(1328px, 100%);
   margin: 0 auto;
   padding: 28px clamp(14px, 3.5vw, 48px) 30px;
@@ -220,7 +223,8 @@ output { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 51
 .cost-chart thead .cost-guide { top: 34px; }
 .cost-bar {
   position: absolute; inset: 50% auto auto 0; transform: translateY(-50%); height: 14px; border-radius: 4px;
-  background: #87939a;
+  background: linear-gradient(to right, #789687 var(--fast-end),
+    #b69465 var(--fast-end) var(--film-end), #ac7a70 var(--film-end));
 }
 .cost-bar-clipped::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 9px; background: repeating-linear-gradient(135deg, transparent 0 3px, #f1f4f6aa 3px 5px); }
   .cost-bar-unavailable {
@@ -246,10 +250,17 @@ output { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 51
   }
   .cost-chart thead th { height: 38px; }
 }
+@media (max-width: 1180px) {
+  header { flex-wrap: wrap; padding-top: 12px; gap: 9px 12px; }
+  .page-tabs { flex: 1 1 100%; min-height: 42px; justify-content: flex-end; margin-left: 0; }
+}
 @media (max-width: 610px) {
   header { min-height: 0; flex-wrap: wrap; padding: 12px 14px 0; gap: 8px 11px; }
   header h1 { font-size: 23px; gap: 7px; }
-  .download-link { font-size: 12px; min-height: 35px; padding: 5px 9px; }
+  .header-actions { flex: 1 1 100%; order: 2; }
+  .download-link { flex: 1; font-size: 12px; min-height: 35px; padding: 5px 7px; white-space: normal; text-align: center; }
+  .resolution-picker { order: 1; }
+  .page-tabs { order: 3; }
   .resolution-picker { flex: 1 1 125px; justify-content: flex-end; margin-left: auto; font-size: 12px; }
   .page-tabs { width: 100%; margin-left: 0; gap: 8px; }
   .page-tabs button { min-height: 40px; flex: 1; padding: 0 6px; font-size: 13px; }
@@ -269,7 +280,10 @@ output { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 51
 <body>
 <header>
   <h1 aria-label="CB1 NScale"><span class="brand">CB1</span><span class="brand-model">NScale</span></h1>
-  <a class="download-link" href="https://github.com/CroqueMr/CB1-NScale/releases" target="_blank" rel="noopener noreferrer" title="GitHub releases — invited users only">Download NScale</a>
+  <div class="header-actions">
+    <a class="download-link" href="https://github.com/CroqueMr/CB1-NScale" target="_blank" rel="noopener noreferrer" title="Model repository — invited users only">Integrate NScale into your app</a>
+    <a class="download-link primary" href="https://github.com/CroqueMr/libreelec-CB1" target="_blank" rel="noopener noreferrer">Use NScale in LibreELEC CB1</a>
+  </div>
   <label class="resolution-picker">
     <span>Input resolution</span>
     <select id="input-resolution">
