@@ -9,16 +9,16 @@
 :root {
   color-scheme: dark;
   font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
-  --background: #0e1113;
-  --sidebar: #13171a;
-  --panel: #1a1e21;
-  --control: #13171a;
-  --selected: #292f32;
-  --line: #33393d;
+  --background: #0c0f11;
+  --sidebar: #111518;
+  --panel: #181c1f;
+  --control: #111518;
+  --selected: #272d30;
+  --line: #31373b;
   --text: #f1f4f6;
   --muted: #a8b4bb;
   --accent: #67e28e;
-  --accent-ink: #0e1113;
+  --accent-ink: #0c0f11;
 }
 * { box-sizing: border-box }
 body { margin: 0; background: var(--background); color: var(--text); }
@@ -29,11 +29,11 @@ button, select {
   border: 1px solid var(--line); border-radius: 5px; min-height: 37px;
 }
 button { padding: 5px 11px; cursor: pointer; }
-button:hover, select:hover { border-color: #33393d; background: #292f32 }
+button:hover, select:hover { border-color: #31373b; background: #272d30 }
 button:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 3px;
 }
-button[aria-pressed="true"] { background: var(--selected); border-color: #33393d; color: var(--accent); font-weight: 650 }
+button[aria-pressed="true"] { background: var(--selected); border-color: #31373b; color: var(--accent); font-weight: 650 }
 input[type=range] { accent-color: var(--accent); cursor: pointer; }
 header {
   min-height: 76px; border-bottom: 1px solid var(--line); padding: 0 clamp(18px, 2vw, 32px);
@@ -82,7 +82,7 @@ aside h2 { margin: 0 12px 12px; font-size: 12px; color: var(--muted); text-trans
 .mode { margin-left: auto; display: flex; flex-wrap: wrap; gap: 3px; }
 .mode button { white-space: nowrap; font-size: 13px; }
 .stage {
-  position: relative; background: #090c0e; overflow: hidden; user-select: none; touch-action: none;
+  position: relative; background: #080b0d; overflow: hidden; user-select: none; touch-action: none;
   width: 100%; aspect-ratio: 16 / 9; min-height: 215px; max-height: min(66vh, 810px);
   border-radius: 5px; border: 1px solid var(--line);
 }
@@ -91,7 +91,7 @@ aside h2 { margin: 0 12px 12px; font-size: 12px; color: var(--muted); text-trans
 .stage.difference canvas { filter: brightness(12); }
 .labels { position: absolute; inset: 10px 10px auto; display: flex; justify-content: space-between; gap: 15px; pointer-events: none; }
 .labels span {
-  font-size: clamp(10px, 1.5vw, 13px); color: white; background: #13171ae8; padding: 4px 8px;
+  font-size: clamp(10px, 1.5vw, 13px); color: white; background: #111518e8; padding: 4px 8px;
   border-radius: 4px; border: 1px solid var(--line); max-width: calc(50% - 8px);
 }
 .labels span:last-child { text-align: end; }
@@ -101,9 +101,9 @@ aside h2 { margin: 0 12px 12px; font-size: 12px; color: var(--muted); text-trans
 }
 .divider::before { content: ""; position: absolute; inset: 0 auto 0 13px; width: 1px; background: #a8b4bb; }
 .knob {
-  width: 32px; height: 37px; border-radius: 6px; border: 1px solid #33393d; background: var(--selected);
+  width: 32px; height: 37px; border-radius: 6px; border: 1px solid #31373b; background: var(--selected);
   display: flex; align-items: center; justify-content: center; column-gap: 6px; z-index: 1;
-  box-shadow: 0 2px 8px #090c0e8c;
+  box-shadow: 0 2px 8px #080b0d8c;
 }
 /* The wide divider hit target stays invisible. Keyboard focus follows its handle. */
 .divider:focus-visible { outline: none; }
@@ -112,7 +112,7 @@ aside h2 { margin: 0 12px 12px; font-size: 12px; color: var(--muted); text-trans
 .knob::before { transform: rotate(225deg) }
 .stage-message {
   position: absolute; z-index: 3; inset: 0; place-content: center; padding: 14px;
-  text-align: center; background: #090c0ed9; color: var(--text); display: grid;
+  text-align: center; background: #080b0dd9; color: var(--text); display: grid;
 }
 [hidden] { display: none !important; }
 .toolsrow { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
@@ -134,9 +134,9 @@ output { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 51
 .minimap { width: 100%; text-align: left; padding: 5px; background: var(--panel); display: block; margin: 0; }
 .navigator { padding-top: 14px; margin-top: 13px; border-top: 1px solid var(--line); }
 .navigator h2 { font-size: 12px; color: var(--muted); }
-.overview-frame { display: block; position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: #090c0e; }
+.overview-frame { display: block; position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: #080b0d; }
 .minimap img { display: block; height: 100%; width: 100%; }
-.reticle { position: absolute; border: 1px solid var(--accent); box-shadow: 0 0 0 999px #090c0e90; pointer-events: none }
+.reticle { position: absolute; border: 1px solid var(--accent); box-shadow: 0 0 0 999px #080b0d90; pointer-events: none }
 .viewer:fullscreen { background: var(--background); padding: 13px 16px; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
 .viewer:fullscreen .comparison-panel { min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto auto; }
 .viewer:fullscreen .stage { width: 100%; height: 100%; min-height: 0; max-height: none; aspect-ratio: auto; }
