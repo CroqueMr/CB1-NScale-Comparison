@@ -379,7 +379,7 @@ output { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 51
   </table>
 </section>
 </main>
-<script src="scenes.js?v=g5-filmmaker-srgb"></script>
+<script src="scenes.js?v=g5-off-medium"></script>
 <script src="costs.js"></script>
 <script src="cost-view.js"></script>
 <script>
@@ -457,6 +457,7 @@ output { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 51
   function load(path) {
     if (!state.cache.has(path)) {
       const pic = new Image();
+      if (path.startsWith('https://')) pic.crossOrigin = 'anonymous';
       pic.src = path;
       state.cache.set(path, pic.decode().then(() => pic));
     }
@@ -505,7 +506,8 @@ output { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 51
       const assets = activeAssets();
       const frames = await Promise.all([before.value, after.value].map(async method => ({
         image: await load(assets[method]),
-        offset: data.routeFrameOffsets?.[resolution.value]?.[method] ?? data.frameOffsets?.[method] ?? [0, 0],
+        offset: state.scene.routeFrameOffsets?.[resolution.value]?.[method] ??
+          data.routeFrameOffsets?.[resolution.value]?.[method] ?? data.frameOffsets?.[method] ?? [0, 0],
       })));
       if (ticket !== state.ticket) return;
       state.images = frames;
