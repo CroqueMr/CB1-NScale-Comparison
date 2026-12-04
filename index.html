@@ -435,8 +435,10 @@ output { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 51
 
   function updateMeta() {
     const scene = state.scene;
-    find('meta').textContent = [scene.signal === 'HDR10' ? 'HDR' : scene.signal, scene.encoding, stamp(scene.timestamp),
-      `${resolution.value} → 4K UHD`].join('  ·  ');
+    const metadata = [scene.signal === 'HDR10' ? 'HDR' : scene.signal, scene.encoding, stamp(scene.timestamp),
+      `${resolution.value} → 4K UHD`];
+    if (scene.attribution) metadata.push(scene.attribution);
+    find('meta').textContent = metadata.join('  ·  ');
   }
 
   resolution.addEventListener('change', () => {
